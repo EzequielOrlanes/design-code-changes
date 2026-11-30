@@ -1,5 +1,5 @@
 ---
-name: design-mr-skill
+name: design-code-changes
 description: Writes a GitHub pull request or GitLab merge request description with a business rule diagram, a diagram of what changed, and a short table of the tests whose behavior changed, with their names. Use when the user asks to create, write or update a PR or MR description, or to open a pull request or merge request.
 argument-hint: "[PR/MR number or base branch]"
 ---
