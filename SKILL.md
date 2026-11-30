@@ -1,19 +1,40 @@
 ---
 name: design-mr-skill
-description: Writes a pull request (merge request) description with a business rule diagram, a diagram of what changed, and a short table of the tests whose behavior changed, with their names. Use when the user asks to create, write or update a PR or MR description, or to open a pull request.
-argument-hint: "[PR number or base branch]"
+description: Writes a GitHub pull request or GitLab merge request description with a business rule diagram, a diagram of what changed, and a short table of the tests whose behavior changed, with their names. Use when the user asks to create, write or update a PR or MR description, or to open a pull request or merge request.
+argument-hint: "[PR/MR number or base branch]"
 ---
 
-# Pull request description
+# Pull request / merge request description
 
-Optional argument: `$ARGUMENTS` (the number of an existing PR or the name of the base branch).
+Optional argument: `$ARGUMENTS` (the number of an existing PR or MR, such as `12`, `#12` or `!12`, or the name of the base branch).
 
-## 1. Collect the changes
+Below, "PR" means a GitHub pull request or a GitLab merge request.
 
-- With a PR number: `gh pr view <n> --json title,body,baseRefName,headRefName` and `gh pr diff <n>`.
-- Without a number: the base is the argument or the default branch of the repository. Use `git log <base>..HEAD --oneline` and `git diff <base>...HEAD`.
+## 1. Detect the platform and collect the changes
+
+Check the host in `git remote get-url origin`:
+
+- `github.com` or a GitHub Enterprise host: use the GitHub CLI (`gh`).
+- `gitlab.com` or a self-managed GitLab host: use the GitLab CLI (`glab`).
+- If the host does not make it clear, check which of `gh auth status` and `glab auth status` knows it. If it is still unclear, ask the user.
+
+With a PR number:
+
+| | Details | Diff |
+|---|---|---|
+| GitHub | `gh pr view <n> --json title,body,baseRefName,headRefName` | `gh pr diff <n>` |
+| GitLab | `glab mr view <n> --output json` (`title`, `description`, `target_branch`, `source_branch`) | `glab mr diff <n> --raw` |
+
+Without a number:
+
+- The base is the argument or the default branch of the repository. Use `git log <base>..HEAD --oneline` and `git diff <base>...HEAD`.
+- Check whether the current branch already has a PR (`gh pr view` or `glab mr view`). If it does, update it, and use its target branch as the base unless the argument says otherwise.
+
+In every case:
+
 - If there are uncommitted changes, warn that they are not part of the description.
 - If there is no Git repository or no difference from the base, say so and stop. Do not invent content.
+- If the platform CLI is missing or not authenticated, say so. You can still describe the current branch from the local Git history.
 
 ## 2. Understand the business rules
 
@@ -78,12 +99,19 @@ Write the description in the language the user asks for. Otherwise follow the re
 <differences from the documentation or risks; omit the section if there are none>
 ````
 
-If the repository has a PR template, keep its sections and checklists and fit this content into it.
+If the repository has a template (GitHub: `pull_request_template.md` in `.github/`, `docs/` or the root; GitLab: `.gitlab/merge_request_templates/`), keep its sections and checklists and fit this content into it. If there are several, ask which one to use.
 
 ## 6. Deliver
 
 1. Show the description to the user and ask whether it can be published.
-2. Only after confirmation, save the text to a temporary UTF-8 file outside the project and use `gh pr edit <n> --body-file <file>` or, if the PR does not exist, `gh pr create --base <base> --title "<title>" --body-file <file>`.
+2. Only after confirmation, save the text to a temporary UTF-8 file outside the project and publish it:
+
+   | | Update an existing PR | Create a new one |
+   |---|---|---|
+   | GitHub | `gh pr edit <n> --body-file <file>` | `gh pr create --base <base> --title "<title>" --body-file <file>` |
+   | GitLab | `glab mr update <n> --description-file <file>` | `glab mr create --target-branch <base> --title "<title>" --description-file <file> --push=false --yes` |
+
 3. If the PR already has a description, preserve what was written by hand (task links, checklists) and show what will be replaced.
-4. Do not commit or push unless the user asks.
-5. Publishing uses the GitHub CLI. On other platforms, hand the description to the user to paste.
+4. Do not commit or push unless the user asks. If the branch is not on the remote yet, ask before pushing it.
+5. If `glab` rejects `--description-file`, it is outdated: ask the user to update it.
+6. If publishing is not possible (another platform, or no CLI), hand the description to the user to paste.

@@ -1,19 +1,23 @@
 # design-mr-skill
 
-A [Claude Code](https://claude.com/claude-code) skill that writes pull request descriptions with:
+A [Claude Code](https://claude.com/claude-code) skill that writes GitHub pull request and GitLab merge request descriptions with:
 
 - a **business rule diagram**, based on what the code does;
 - a **diagram of what changed**, with added, changed and removed components;
 - a short **test table** listing only the tests whose behavior changed, by name;
 - a **Watch out** section for risks and differences between code and documentation.
 
-The diagrams use Mermaid, which GitHub renders inside the PR description. The description follows the language of the repository.
+The diagrams use Mermaid, which GitHub and GitLab render inside the description. The description follows the language of the repository.
 
 ## Requirements
 
 - Claude Code
 - Git
-- [GitHub CLI](https://cli.github.com/) (`gh`), authenticated, to read and publish pull requests
+- The CLI of your platform, authenticated, to read and publish:
+  - GitHub: [GitHub CLI](https://cli.github.com/) (`gh auth login`)
+  - GitLab, including self-managed: [GitLab CLI](https://docs.gitlab.com/cli/) (`glab auth login`)
+
+The platform is detected from the `origin` remote.
 
 ## Install
 
@@ -35,6 +39,6 @@ git -C ~/.claude/skills/design-mr-skill pull
 |---|---|
 | `/design-mr-skill` | Describes the current branch against the default branch |
 | `/design-mr-skill develop` | Uses `develop` as the base branch |
-| `/design-mr-skill 12` | Describes pull request #12 |
+| `/design-mr-skill 12` | Describes pull request #12 or merge request !12 |
 
-The skill shows the description and asks for confirmation before creating or editing a pull request.
+The skill shows the description and asks for confirmation before creating or editing a pull request or merge request.
